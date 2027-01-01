@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>在线协作项目管理平台</title>
+<style>
+  * { box-sizing: border-box; margin: 0; font-family: "PingFang SC","Microsoft YaHei",system-ui,sans-serif; }
+  body { background: #f1f5f9; color: #0f172a; }
+  button { cursor: pointer; border: none; border-radius: 8px; padding: 7px 14px; background: #4f46e5; color: #fff; font-size: 14px; }
+  button.ghost { background: #e2e8f0; color: #334155; }
+  button:hover { opacity: .88; }
+  input, select, textarea { border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; font-size: 14px; width: 100%; background:#fff; }
+  .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg,#312e81,#4f46e5 55%,#0ea5e9); }
+  .login-card { background: #fff; border-radius: 16px; padding: 36px; width: 380px; box-shadow: 0 24px 60px rgba(0,0,0,.3); }
+  .login-card h1 { font-size: 22px; margin-bottom: 6px; }
+  .login-card p { color: #64748b; font-size: 13px; margin-bottom: 18px; line-height: 1.7; }
+  .login-card form { display: grid; gap: 12px; }
+  header { background: #1e1b4b; color: #fff; padding: 12px 20px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  header h1 { font-size: 17px; }
+  header select { width: auto; }
+  .spacer { flex: 1; }
+  .presence { display: flex; gap: 6px; align-items: center; font-size: 13px; }
+  .avatar { width: 28px; height: 28px; border-radius: 50%; background: #22c55e; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; border: 2px solid #fff; }
+  .bell { position: relative; background: transparent; font-size: 18px; padding: 4px 8px; }
+  .badge { position: absolute; top: -2px; right: -2px; background: #ef4444; color: #fff; font-size: 11px; border-radius: 999px; padding: 1px 6px; }
+  .toolbar { display: flex; gap: 10px; padding: 14px 20px 0; align-items: center; flex-wrap: wrap; }
+  .tabs button { background: #e2e8f0; color: #334155; }
+  .tabs button.active { background: #4f46e5; color: #fff; }
+  .search { width: 260px; }
+  main { padding: 16px 20px 30px; }
+  .board { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; align-items: start; }
+  .column { background: #e8edf5; border-radius: 12px; padding: 12px; min-height: 300px; }
+  .column.dragover { outline: 2px dashed #4f46e5; }
+  .column h3 { font-size: 14px; margin-bottom: 10px; color: #334155; }
+  .card { background: #fff; border-radius: 10px; padding: 12px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(15,23,42,.12); cursor: grab; }
+  .card:hover { box-shadow: 0 4px 14px rgba(15,23,42,.18); }
+  .card .title { font-weight: 600; font-size: 14px; margin-bottom: 8px; }
+  .meta { font-size: 12px; color: #64748b; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .tag { background: #eef2ff; color: #4338ca; border-radius: 999px; padding: 1px 8px; }
+  .prio-urgent { color: #dc2626; font-weight: 700; } .prio-high { color: #ea580c; font-weight: 600; }
+  .prio-medium { color: #ca8a04; } .prio-low { color: #64748b; }
+  .progress { height: 6px; background: #e2e8f0; border-radius: 999px; margin-top: 8px; }
+  .progress i { display: block; height: 100%; background: #22c55e; border-radius: 999px; }
+  .panel { background: #fff; border-radius: 12px; padding: 18px; }
+  .gantt-row { display: grid; grid-template-columns: 200px 1fr; gap: 12px; align-items: center; margin-bottom: 8px; font-size: 13px; }
+  .gantt-track { position: relative; height: 24px; background: #f1f5f9; border-radius: 6px; }
+  .gantt-bar { position: absolute; top: 3px; height: 18px; border-radius: 5px; background: #818cf8; overflow: hidden; }
+  .gantt-bar i { display: block; height: 100%; background: #4338ca; }
+  .gantt-bar span { position: absolute; right: 6px; top: 1px; font-size: 11px; color: #fff; }
+  .drawer { position: fixed; right: 0; top: 0; height: 100vh; width: 400px; max-width: 92vw; background: #fff; box-shadow: -8px 0 30px rgba(0,0,0,.2); padding: 20px; overflow-y: auto; z-index: 20; }
+  .drawer h2 { font-size: 17px; margin-bottom: 12px; }
+  .drawer label { font-size: 12px; color: #64748b; display: block; margin: 10px 0 4px; }
+  .comment { background: #f8fafc; border-radius: 8px; padding: 10px; margin-bottom: 8px; font-size: 13px; }
+  .comment b { color: #4338ca; }
+  .modal-mask { position: fixed; inset: 0; background: rgba(15,23,42,.5); display: flex; align-items: center; justify-content: center; z-index: 30; }
+  .modal { background: #fff; border-radius: 14px; padding: 24px; width: 440px; max-width: 94vw; display: grid; gap: 10px; max-height: 90vh; overflow-y: auto; }
+  .notif { padding: 10px; border-bottom: 1px solid #e2e8f0; font-size: 13px; }
+  .notif.unread { background: #eef2ff; }
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 11px 20px; border-radius: 10px; z-index: 50; font-size: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.3); }
+  .activity li { font-size: 13px; padding: 7px 0; border-bottom: 1px solid #f1f5f9; color: #334155; list-style: none; }
+  @media (max-width: 900px) { .board { grid-template-columns: repeat(2,1fr); } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="/static/vendor/vue.global.prod.js"></script>
+<script>
+const { createApp, ref, reactive, computed, onMounted, nextTick } = Vue;
+const STATUS = [
+  { key: 'todo', label: '待办' }, { key: 'in_progress', label: '进行中' },
+  { key: 'review', label: '评审' }, { key: 'done', label: '完成' },
+];
+const PRIO = { low: '低', medium: '中', high: '高', urgent: '紧急' };
+
+createApp({
+  setup() {
+    const token = ref(localStorage.getItem('cpm_token') || '');
+    const me = ref(null);
+    const loginForm = reactive({ username: 'alice', password: 'demo1234' });
+    const projects = ref([]); const projectId = ref(null); const project = ref(null);
+    const tasks = ref([]); const view = ref('board');
+    const online = ref([]); const notifications = ref([]); const unread = ref(0);
+    const showNotifs = ref(false); const showCreate = ref(false);
+    const detail = ref(null); const comments = ref([]); const newComment = ref('');
+    const activity = ref([]); const gantt = ref([]); const burndown = ref(null);
+    const searchQ = ref(''); const searchResults = ref(null);
+    const dragOver = ref(''); const toast = ref('');
+    const form = reactive({ title: '', description: '', priority: 'medium', assignee_id: null,
+      start_date: '', due_date: '', tags: '' });
+    let ws = null;
+
+    function showToast(msg) { toast.value = msg; setTimeout(() => toast.value = '', 3200); }
+    async function api(path, opts = {}) {
+      const res = await fetch(path, { ...opts, headers: {
+        'Content-Type': 'application/json',
+        ...(token.value ? { Authorization: 'Bearer ' + token.value } : {}),
+        ...(opts.headers || {}),
+      }});
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || ('请求失败 ' + res.status));
+      return data;
+    }
+
+    async function login() {
+      try {
+        const r = await api('/api/auth/login', { method: 'POST', body: JSON.stringify(loginForm) });
+        token.value = r.token; me.value = r.user;
+        localStorage.setItem('cpm_token', r.token);
+        await loadProjects();
+      } catch (e) { showToast(e.message); }
+    }
+    async function register() {
+      try {
+        const r = await api('/api/auth/register', { method: 'POST', body: JSON.stringify(loginForm) });
+        token.value = r.token; me.value = r.user;
+        localStorage.setItem('cpm_token', r.token);
+        showToast('注册成功，请先创建工作区与项目（可用 API 或换演示账号体验）');
+        await loadProjects();
+      } catch (e) { showToast(e.message); }
+    }
+    function logout() { token.value = ''; me.value = null; localStorage.removeItem('cpm_token'); if (ws) ws.close(); }
+
+    async function loadProjects() {
+      projects.value = await api('/api/projects');
+      if (projects.value.length) { projectId.value = projects.value[0].id; await loadProject(); }
+      await loadNotifications();
+    }
+    async function loadProject() {
+      project.value = await api('/api/projects/' + projectId.value);
+      online.value = project.value.online || [];
+      await loadTasks(); connectWs();
+      if (view.value === 'gantt') loadGantt();
+      if (view.value === 'burndown') loadBurndown();
+      if (view.value === 'activity') loadActivity();
+    }
+    async function loadTasks() { tasks.value = await api(`/api/projects/${projectId.value}/tasks`); }
+    async function loadNotifications() {
+      const r = await api('/api/notifications');
+      notifications.value = r.items; unread.value = r.unread;
+    }
+    async function loadGantt() { gantt.value = (await api(`/api/projects/${projectId.value}/gantt`)).tasks; }
+    async function loadActivity() { activity.value = await api(`/api/projects/${projectId.value}/activity`); }
+    async function loadBurndown() {
+      burndown.value = await api(`/api/projects/${projectId.value}/burndown?days=14`);
+      await nextTick(); drawBurndown();
+    }
+    function switchView(v) {
+      view.value = v; searchResults.value = null;
+      if (v === 'gantt') loadGantt();
+      if (v === 'burndown') loadBurndown();
+      if (v === 'activity') loadActivity();
+    }
+
+    function connectWs() {
+      if (ws) ws.close();
+      ws = new WebSocket(`ws://${location.host}/ws/projects/${projectId.value}?token=${token.value}`);
+      ws.onmessage = (ev) => {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === 'presence') online.value = msg.online;
+        if (msg.type === 'task') {
+          if (msg.event === 'deleted') tasks.value = tasks.value.filter(t => t.id !== msg.task_id);
+          else {
+            const i = tasks.value.findIndex(t => t.id === msg.task.id);
+            if (i >= 0) tasks.value[i] = msg.task; else tasks.value.push(msg.task);
+          }
+          if (msg.actor && me.value && msg.actor.id !== me.value.id)
+            showToast(`实时更新：${msg.actor.username} ${msg.event === 'moved' ? '移动了' : '更新了'}任务`);
+          if (detail.value && msg.task && detail.value.id === msg.task.id) detail.value = { ...msg.task };
+        }
+        if (msg.type === 'comment' && detail.value && msg.comment.task_id === detail.value.id
+            && !comments.value.some(c => c.id === msg.comment.id)) comments.value.push(msg.comment);
+        loadNotifications();
+      };
+    }
+
+    const columns = computed(() => STATUS.map(s => ({
+      ...s, tasks: tasks.value.filter(t => t.status === s.key)
+        .sort((a, b) => a.position - b.position),
+    })));
+
+    async function onDrop(ev, status) {
+      dragOver.value = '';
+      const taskId = +ev.dataTransfer.getData('text/plain');
+      const task = tasks.value.find(t => t.id === taskId);
+      if (!task || task.status === status) return;
+      try {
+        const updated = await api(`/api/tasks/${taskId}/move`, {
+          method: 'POST', body: JSON.stringify({ status, version: task.version }) });
+        Object.assign(task, updated);
+      } catch (e) { showToast(e.message); loadTasks(); }
+    }
+
+    async function createTask() {
+      try {
+        await api(`/api/projects/${projectId.value}/tasks`, { method: 'POST', body: JSON.stringify({
+          title: form.title, description: form.description, priority: form.priority,
+          assignee_id: form.assignee_id || null,
+          start_date: form.start_date || null, due_date: form.due_date || null,
+          tags: form.tags.split(/[,，\s]+/).filter(Boolean),
+        })});
+        showCreate.value = false; form.title = ''; form.description = ''; form.tags = '';
+        await loadTasks();
+      } catch (e) { showToast(e.message); }
+    }
+
+    async function openDetail(task) {
+      detail.value = { ...task };
+      comments.value = await api(`/api/tasks/${task.id}/comments`);
+    }
+    async function saveDetail() {
+      try {
+        const t = detail.value;
+        const updated = await api(`/api/tasks/${t.id}`, { method: 'PATCH', body: JSON.stringify({
+          title: t.title, description: t.description, priority: t.priority,
+          assignee_id: t.assignee_id, due_date: t.due_date, progress: t.progress,
+          version: t.version })});
+        detail.value = { ...updated }; await loadTasks(); showToast('已保存');
+      } catch (e) { showToast(e.message); loadTasks(); }
+    }
+    async function addComment() {
+      if (!newComment.value.trim()) return;
+      const c = await api(`/api/tasks/${detail.value.id}/comments`,
+        { method: 'POST', body: JSON.stringify({ body: newComment.value }) });
+      if (!comments.value.some(x => x.id === c.id)) comments.value.push(c);
+      newComment.value = '';
+    }
+    async function doSearch() {
+      if (!searchQ.value.trim()) { searchResults.value = null; return; }
+      searchResults.value = await api('/api/search?q=' + encodeURIComponent(searchQ.value));
+    }
+    async function readAll() { await api('/api/notifications/read-all', { method: 'POST' }); loadNotifications(); }
+
+    const ganttRange = computed(() => {
+      if (!gantt.value.length) return null;
+      const starts = gantt.value.map(t => t.start).sort();
+      const ends = gantt.value.map(t => t.end).sort();
+      const min = new Date(starts[0]).getTime(), max = new Date(ends[ends.length - 1]).getTime();
+      return { min, span: Math.max(max - min, 86400000) };
+    });
+    function barStyle(t) {
+      const r = ganttRange.value; if (!r) return {};
+      const left = (new Date(t.start).getTime() - r.min) / r.span * 100;
+      const width = Math.max((new Date(t.end).getTime() - new Date(t.start).getTime()) / r.span * 100, 3);
+      return { left: left + '%', width: width + '%' };
+    }
+    function drawBurndown() {
+      const canvas = document.getElementById('burndownCanvas');
+      if (!canvas || !burndown.value) return;
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height, pad = 44;
+      const series = burndown.value.series;
+      const maxY = Math.max(...series.map(p => p.remaining), burndown.value.total, 1);
+      ctx.clearRect(0, 0, W, H);
+      ctx.strokeStyle = '#cbd5e1'; ctx.fillStyle = '#64748b'; ctx.font = '12px sans-serif';
+      ctx.beginPath(); ctx.moveTo(pad, 10); ctx.lineTo(pad, H - pad); ctx.lineTo(W - 10, H - pad); ctx.stroke();
+      const x = i => pad + i / (series.length - 1) * (W - pad - 20);
+      const y = v => (H - pad) - v / maxY * (H - pad - 20);
+      const line = (key, color, dash) => {
+        ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.setLineDash(dash || []);
+        ctx.beginPath();
+        series.forEach((p, i) => i ? ctx.lineTo(x(i), y(p[key])) : ctx.moveTo(x(i), y(p[key])));
+        ctx.stroke(); ctx.setLineDash([]);
+      };
+      line('ideal', '#94a3b8', [6, 5]);
+      line('remaining', '#4f46e5');
+      ctx.fillStyle = '#4f46e5';
+      series.forEach((p, i) => { ctx.beginPath(); ctx.arc(x(i), y(p.remaining), 3.5, 0, 7); ctx.fill(); });
+      ctx.fillStyle = '#64748b';
+      ctx.fillText(series[0].date.slice(5), pad, H - 24);
+      ctx.fillText(series[series.length - 1].date.slice(5), W - 70, H - 24);
+      ctx.fillText('剩余 ' + series[series.length - 1].remaining + ' / 共 ' + burndown.value.total, pad + 6, 22);
+      ctx.fillStyle = '#94a3b8'; ctx.fillText('虚线为理想燃尽', pad + 150, 22);
+    }
+
+    onMounted(async () => {
+      if (token.value) {
+        try { me.value = await api('/api/auth/me'); await loadProjects(); }
+        catch { logout(); }
+      }
+    });
+
+    return { token, me, loginForm, login, register, logout, projects, projectId, project,
+      tasks, view, switchView, online, notifications, unread, showNotifs, showCreate,
+      detail, comments, newComment, activity, gantt, burndown, searchQ, searchResults,
+      dragOver, toast, form, columns, onDrop, createTask, openDetail, saveDetail,
+      addComment, doSearch, readAll, loadProject, barStyle, PRIO,
+      statusLabel: k => STATUS.find(s => s.key === k)?.label || k };
+  },
+  template: `
+  <div v-if="!token" class="login-wrap">
+    <div class="login-card">
+      <h1>在线协作项目管理平台</h1>
+      <p>演示账号（密码均为 demo1234）：alice 负责人 / bob 管理员 / carol 成员 / dave 只读访客。
+         开两个浏览器窗口分别登录，可看到看板变更实时同步与在线状态。</p>
+      <form @submit.prevent="login">
+        <input v-model="loginForm.username" placeholder="用户名">
+        <input v-model="loginForm.password" type="password" placeholder="密码">
+        <button type="submit">登录</button>
+        <button type="button" class="ghost" @click="register">注册新账号</button>
+      </form>
+    </div>
+  </div>
+  <div v-else>
+    <header>
+      <h1>协作项目管理</h1>
+      <select v-model="projectId" @change="loadProject">
+        <option v-for="p in projects" :key="p.id" :value="p.id">{{ p.name }}（{{ p.role }}）</option>
+      </select>
+      <div class="presence" title="在线成员">
+        <span v-for="u in online" :key="u.user_id" class="avatar">{{ u.username.slice(0,1) }}</span>
+        <span>{{ online.length }} 人在线</span>
+      </div>
+      <div class="spacer"></div>
+      <button class="bell" @click="showNotifs = !showNotifs">🔔<span v-if="unread" class="badge">{{ unread }}</span></button>
+      <span>{{ me?.display_name }}</span>
+      <button class="ghost" @click="logout">退出</button>
+    </header>
+
+    <div v-if="showNotifs" class="panel" style="margin:14px 20px 0">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <b>通知中心</b><button class="ghost" @click="readAll">全部已读</button>
+      </div>
+      <div v-if="!notifications.length" class="notif">暂无通知</div>
+      <div v-for="n in notifications" :key="n.id" class="notif" :class="{unread: !n.is_read}">
+        <b>{{ n.title }}</b><div style="color:#64748b">{{ n.body }} · {{ n.created_at.slice(0,16).replace('T',' ') }}</div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="tabs">
+        <button v-for="v in [['board','看板'],['gantt','甘特图'],['burndown','燃尽图'],['activity','动态']]"
+          :key="v[0]" :class="{active: view===v[0]}" @click="switchView(v[0])">{{ v[1] }}</button>
+      </div>
+      <input class="search" v-model="searchQ" @keyup.enter="doSearch" placeholder="搜索任务标题/描述/标签，回车">
+      <div class="spacer"></div>
+      <span v-if="project" style="font-size:13px;color:#64748b">
+        成员：{{ project.members.map(m => m.display_name + '·' + m.role).join('、') }}</span>
+      <button @click="showCreate = true">+ 新建任务</button>
+    </div>
+
+    <main>
+      <div v-if="searchResults" class="panel">
+        <b>搜索结果（{{ searchResults.length }}）</b>
+        <div v-for="t in searchResults" :key="t.id" class="notif" @click="openDetail(t)" style="cursor:pointer">
+          {{ t.title }} <span class="tag">{{ statusLabel(t.status) }}</span>
+          <span v-for="tag in t.tags" :key="tag" class="tag">{{ tag }}</span>
+        </div>
+        <button class="ghost" @click="searchResults = null">返回</button>
+      </div>
+
+      <div v-else-if="view === 'board'" class="board">
+        <div v-for="col in columns" :key="col.key" class="column"
+             :class="{dragover: dragOver === col.key}"
+             @dragover.prevent="dragOver = col.key" @dragleave="dragOver = ''"
+             @drop="onDrop($event, col.key)">
+          <h3>{{ col.label }}（{{ col.tasks.length }}）</h3>
+          <div v-for="t in col.tasks" :key="t.id" class="card" draggable="true"
+               @dragstart="$event.dataTransfer.setData('text/plain', t.id)" @click="openDetail(t)">
+            <div class="title">{{ t.title }}</div>
+            <div class="meta">
+              <span :class="'prio-' + t.priority">优先级·{{ PRIO[t.priority] }}</span>
+              <span v-if="t.assignee_name">👤 {{ t.assignee_name }}</span>
+              <span v-if="t.due_date">📅 {{ t.due_date }}</span>
+              <span v-for="tag in t.tags" :key="tag" class="tag">{{ tag }}</span>
+            </div>
+            <div class="progress"><i :style="{width: t.progress + '%'}"></i></div>
+          </div>
+        </div>
+      </div>
+
+      <div v-else-if="view === 'gantt'" class="panel">
+        <div v-for="t in gantt" :key="t.id" class="gantt-row">
+          <div>{{ t.title }}<div style="color:#94a3b8;font-size:12px">{{ t.start }} ~ {{ t.end }}
+            <span v-if="t.depends_on.length">· 依赖 #{{ t.depends_on.join(',#') }}</span></div></div>
+          <div class="gantt-track"><div class="gantt-bar" :style="barStyle(t)">
+            <i :style="{width: t.progress + '%'}"></i><span>{{ t.progress }}%</span></div></div>
+        </div>
+      </div>
+
+      <div v-else-if="view === 'burndown'" class="panel">
+        <canvas id="burndownCanvas" width="920" height="360" style="max-width:100%"></canvas>
+        <p style="font-size:13px;color:#64748b">按任务创建/完成时间逐日真实计算剩余任务数（近 14 天）。</p>
+      </div>
+
+      <div v-else-if="view === 'activity'" class="panel">
+        <ul class="activity">
+          <li v-for="a in activity" :key="a.id">
+            {{ a.created_at.slice(0,16).replace('T',' ') }} · <b>{{ a.actor_name }}</b>
+            {{ a.action }} {{ a.detail }}</li>
+        </ul>
+      </div>
+    </main>
+
+    <div v-if="showCreate" class="modal-mask" @click.self="showCreate = false">
+      <div class="modal">
+        <h3>新建任务</h3>
+        <input v-model="form.title" placeholder="标题（必填）">
+        <textarea v-model="form.description" placeholder="描述" rows="3"></textarea>
+        <select v-model="form.priority">
+          <option value="low">低</option><option value="medium">中</option>
+          <option value="high">高</option><option value="urgent">紧急</option>
+        </select>
+        <select v-model="form.assignee_id">
+          <option :value="null">不指派</option>
+          <option v-for="m in (project?.members || [])" :key="m.id" :value="m.id">{{ m.display_name }}</option>
+        </select>
+        <label style="font-size:12px;color:#64748b">开始 / 截止</label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <input type="date" v-model="form.start_date"><input type="date" v-model="form.due_date">
+        </div>
+        <input v-model="form.tags" placeholder="标签，逗号分隔">
+        <div style="display:flex;gap:8px;justify-content:flex-end">
+          <button class="ghost" @click="showCreate = false">取消</button>
+          <button @click="createTask">创建</button>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="detail" class="drawer">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h2>任务详情</h2><button class="ghost" @click="detail = null">关闭</button>
+      </div>
+      <label>标题</label><input v-model="detail.title">
+      <label>描述</label><textarea v-model="detail.description" rows="3"></textarea>
+      <label>状态 / 优先级</label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <input :value="statusLabel(detail.status)" disabled>
+        <select v-model="detail.priority">
+          <option value="low">低</option><option value="medium">中</option>
+          <option value="high">高</option><option value="urgent">紧急</option>
+        </select>
+      </div>
+      <label>负责人</label>
+      <select v-model="detail.assignee_id">
+        <option :value="null">不指派</option>
+        <option v-for="m in (project?.members || [])" :key="m.id" :value="m.id">{{ m.display_name }}</option>
+      </select>
+      <label>截止日期</label><input type="date" v-model="detail.due_date">
+      <label>进度 {{ detail.progress }}%</label>
+      <input type="range" min="0" max="100" v-model.number="detail.progress">
+      <label>标签</label><div><span v-for="tag in detail.tags" :key="tag" class="tag">{{ tag }}</span></div>
+      <div style="margin:16px 0"><button @click="saveDetail">保存（乐观锁 version={{ detail.version }}）</button></div>
+      <h3 style="margin-bottom:10px">评论</h3>
+      <div v-for="c in comments" :key="c.id" class="comment">
+        <b>{{ c.author_name }}</b> <span style="color:#94a3b8">{{ c.created_at.slice(0,16).replace('T',' ') }}</span>
+        <div>{{ c.body }}</div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <input v-model="newComment" placeholder="写评论…" @keyup.enter="addComment">
+        <button @click="addComment">发送</button>
+      </div>
+    </div>
+    <div v-if="toast" class="toast">{{ toast }}</div>
+  </div>`,
+}).mount('#app');
+</script>
+</body>
+</html>

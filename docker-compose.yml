@@ -1,0 +1,13 @@
+services:
+  collaboration:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - collab-data:/app/data
+    environment:
+      CPM_DB_PATH: /app/data/app.db
+      # 生产环境务必改成高强度随机值
+      # JWT_SECRET: change-me-to-a-long-random-string
+volumes:
+  collab-data:
