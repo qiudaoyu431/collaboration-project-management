@@ -108,7 +108,6 @@ python scripts/verify_realtime.py http://127.0.0.1:8010
 
 - **JWT 与密码哈希用标准库手写**：为了讲清原理（HMAC 签名、exp 校验、PBKDF2 加盐慢哈希），零额外依赖。生产应换成熟库（PyJWT、argon2）并通过环境变量注入高强度 `JWT_SECRET`（默认值为演示用，见 `app/security.py`）。
 - **SQLite 单机**：演示与小团队够用，WAL 模式支持并发读；表结构是标准关系型，迁 PostgreSQL 主要换连接层。写并发高时 SQLite 是瓶颈。
-- **WebSocket 房间表在进程内存**：单实例没问题；多实例部署时不同实例的连接互不可见，需引入 Redis Pub/Sub 做跨实例广播（面试讲解里展开）。
 - **冲突处理用乐观锁而非 OT/CRDT**：任务卡片是结构化字段级编辑，不是多人同时打字，`version` 校验 + 409 提示刷新足够；实时广播保证其他人看到最新状态。
 - **搜索用 LIKE**：数据量小够用；量大应换 SQLite FTS5 或 Elasticsearch，并做分词。
 - **通知只落库不推送通道**：前端靠 WebSocket 事件触发刷新未读数；离线推送（邮件/移动端）未做。
